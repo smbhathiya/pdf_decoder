@@ -1,7 +1,7 @@
 ; Inno Setup script for PDF Decoder.
 ;
 ; Build (after `cargo build --release`):
-;   ISCC.exe /DAppVersion=0.1.0 installer\pdfdecoder.iss
+;   ISCC.exe /DAppVersion=0.2.0 installer\pdfdecoder.iss
 ; Output: dist\PDF-Decoder-Setup-v<version>.exe
 ;
 ; Installs per user into %LOCALAPPDATA%\Programs (no administrator rights needed). This also

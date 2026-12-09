@@ -28,12 +28,14 @@ pub struct OpenerState {
     loaded: bool,
     selected: Option<i64>,
     add: Option<AddFlow>,
+    /// A dropped file waiting for the vault so the wallet can be tried on it.
+    pending_drop: Option<PathBuf>,
 }
 
 impl OpenerState {
     /// Called from a file drop: begin the add flow for `path`.
     pub fn stage_add(&mut self, path: PathBuf) {
-        self.begin_add(None, path);
+        self.pending_drop = Some(path);
     }
 
     fn begin_add(&mut self, vault: Option<&Vault>, path: PathBuf) {
@@ -70,6 +72,9 @@ impl OpenerState {
     pub fn ui(&mut self, ui: &mut egui::Ui, vault: &Vault, status: &mut Status) {
         if !self.loaded {
             self.reload(vault);
+        }
+        if let Some(path) = self.pending_drop.take() {
+            self.begin_add(Some(vault), path);
         }
 
         // Command bar.
@@ -168,6 +173,7 @@ impl OpenerState {
     fn add_form(&mut self, ui: &mut egui::Ui, vault: &Vault, status: &mut Status) {
         let mut do_add = false;
         let mut cancel = false;
+        let wallet = vault.passwords().unwrap_or_default();
         let add = self.add.as_mut().unwrap();
         card(ui, |ui| {
             ui.label(strong(format!(
@@ -198,6 +204,21 @@ impl OpenerState {
                         ui.checkbox(&mut add.show, "Show");
                     });
                     ui.end_row();
+                    if !wallet.is_empty() {
+                        ui.label("Saved password");
+                        egui::ComboBox::from_id_salt("wallet_pick")
+                            .width(240.0)
+                            .selected_text("Choose from wallet…")
+                            .show_ui(ui, |ui| {
+                                for w in &wallet {
+                                    if ui.selectable_label(add.password == w.password, &w.name).clicked() {
+                                        add.password = w.password.clone();
+                                        add.matched = false;
+                                    }
+                                }
+                            });
+                        ui.end_row();
+                    }
                     ui.label("Name");
                     ui.add(egui::TextEdit::singleline(&mut add.label).desired_width(240.0));
                     ui.end_row();
